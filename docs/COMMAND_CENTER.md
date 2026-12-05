@@ -43,7 +43,7 @@ export type CommandCategory =
 | `subtitle` | `string` | No | Secondary descriptive text shown below the title and indexed for search. |
 | `category` | `CommandCategory` | Yes | Determines grouping and display section. |
 | `keywords` | `string[]` | No | Additional search aliases (e.g., `['pomodoro', 'timer', 'deep work']`). |
-| `iconName` | `string` | Yes | Lucide icon name rendered by the UI (e.g., `'CheckSquare'`, `'Timer'`). |
+| `iconName` | `string` | Yes | Key in `ICON_MAP` ([`command-palette-modal.tsx`](../src/features/command-center/command-palette-modal.tsx)), such as `'CheckSquare'` or `'Timer'`. Mapped keys are `CheckSquare`, `Target`, `FolderKanban`, `LayoutDashboard`, `Calendar`, `Timer`, `Wallet`, `TrendingUp`, `ShieldAlert`, `Settings`, `ArrowDownRight`, `ArrowUpRight`, `BookOpen`, and `Repeat`. Any other name falls back to `Search`. |
 | `shortcut` | `string` | No | Optional shortcut hint badge (e.g., `'C T'`, `'S F'`). |
 | `href` | `string` | No | Target internal route for navigation commands (must start with `/app`). |
 | `actionKey` | `'create_task' \| 'create_goal' \| 'create_project' \| 'log_expense' \| 'log_income' \| 'start_focus' \| 'navigate'` | No | Action identifier dispatched when the item is selected. |
@@ -85,8 +85,8 @@ Static commands live in [`src/lib/command-center/registry.ts`](../src/lib/comman
 3. Add a `CommandItem` object with:
    - A unique `id` (never duplicated across `ALL_STATIC_COMMANDS`).
    - A clear `title`, `subtitle`, and relevant `keywords` so users can find it with natural terms.
-   - A valid Lucide `iconName`.
-   - `actionKey: 'navigate'` and an `href` starting with `/app` (for navigation entries), or one of the `CommandItem['actionKey']` union values.
+   - An `iconName` that is a key in `ICON_MAP` ([`command-palette-modal.tsx`](../src/features/command-center/command-palette-modal.tsx))—mapped names are `CheckSquare`, `Target`, `FolderKanban`, `LayoutDashboard`, `Calendar`, `Timer`, `Wallet`, `TrendingUp`, `ShieldAlert`, `Settings`, `ArrowDownRight`, `ArrowUpRight`, `BookOpen`, and `Repeat`. Other Lucide names render the `Search` fallback icon.
+   - `actionKey: 'navigate'` and an `href` starting with `/app` (for navigation entries), or one of the handled quick-action keys (`'create_task'`, `'create_goal'`, `'create_project'`, `'log_expense'`, `'log_income'`). Do not use `'start_focus'`; no handler runs for it. For focus, use `actionKey: 'navigate'` with `href: '/app/focus'`.
 4. Run `node scratch/run-tests.mjs command-center` to verify registry integrity (no duplicate IDs and valid `/app` routes).
 
 ### Example: Adding a Navigation Command
@@ -199,7 +199,7 @@ The test suite verifies:
 - Zero duplicate command IDs across `ALL_STATIC_COMMANDS`.
 - Required fields and `actionKey` values on `STATIC_QUICK_ACTIONS`.
 - Valid `/app` route prefixes and `actionKey: 'navigate'` on `STATIC_NAVIGATION_COMMANDS`.
-- Query sanitization (`sanitizeSearchQuery`, `searchCommandRegistry`) and exact `computeMatchScore` tier ordering.
+- Query sanitization (`sanitizeSearchQuery`, `searchCommandRegistry`) and `computeMatchScore` scoring for exact title (`100`), title prefix (`80`), keyword (`50`), subtitle (`40`), and no-match (`0`) cases.
 - `mapEntitiesToSearchResults` formatting for tasks, goals, projects, and `INR` transactions.
 - `filterAndGroupCommands` empty-query defaults, cross-entity filtering, `maxPerGroup` limits, and zero-match handling.
 - `flattenCommandGroups` and `getNextSelectedIndex` wraparound behavior.
